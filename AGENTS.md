@@ -178,12 +178,15 @@ const inter = Inter({ variable: "--font-inter" });
 <Image src="/path" alt="Description" width={100} height={100} />
 ```
 
-**Hydration safety:** Check `mounted` state before rendering conditional content
+**Hydration safety:** Prefer a `mounted` flag set once, or render a stable placeholder. `react-hooks/set-state-in-effect` fails the build on the pattern below, so the current `components/theme-toggle.tsx` is the only file that still does it.
+
 ```typescript
 const [mounted, setMounted] = useState(false);
 useEffect(() => setMounted(true), []);
 if (!mounted) return <div />;
 ```
+
+Reserve this for the one place that needs it. For new components, gate on `useSyncExternalStore` or move the decision to the server.
 
 ---
 
@@ -211,6 +214,68 @@ await authClient.signIn.social({ provider: "github" });
 
 ---
 
+## Planning Workflow
+
+This repo uses OpenSpec locally. Specs live in `openspec/specs/` and describe how the
+system behaves today. Planned work lives in `openspec/changes/<name>/`.
+
+`openspec/` is gitignored on purpose: specs are private planning notes and must not
+be committed to the repository. Do not add negation rules to track them.
+
+Every capability spec carries a `## Status` section. Most are specified but not
+implemented. Read the status before assuming a behavior exists in code.
+
+**Lifecycle:** propose, apply, verify, archive. Archiving merges a change's spec
+deltas into `openspec/specs/` and moves the change to `openspec/changes/archive/`.
+
+**Commands:**
+
+```bash
+openspec list                 # changes in flight
+openspec list --specs         # the capability inventory
+openspec show <name>          # a change or a spec
+openspec validate <name> --strict
+openspec archive <name> --json # preview the merge, writes nothing
+pnpm validate:specs           # validate every capability spec (strict)
+```
+
+### Branch Strategy
+
+- **main**: production-ready, release-only. Receives merges from `next` or
+  urgent hotfix PRs. Do not merge feature work directly into `main`.
+- **next**: integration branch and prerelease channel. Every working branch
+  merges here by PR first.
+- **feat/***: new features, branched from `next`, merged to `next` by PR
+- **fix/***: bug fixes, branched from `next`, merged to `next` by PR
+- **chore/***: maintenance, dependencies, tooling, branched from `next`
+
+Releases are automated by semantic-release: pushes to `next` publish
+`vX.Y.Z-next.N` prereleases and pushes to `main` publish stable releases.
+
+### Commit Conventions
+
+Conventional Commits drive semantic release. This applies to the VeoCMS codebase
+only. The commits VeoCMS itself makes to a user's repository (save draft, publish,
+upload image) use plain descriptive messages and must not look like release commits.
+
+- `feat:` new feature, minor bump
+- `fix:` bug fix, patch bump
+- `chore:` maintenance, no bump
+- `docs:` documentation, no bump
+- `BREAKING CHANGE:` major bump
+
+### Testing Requirements
+
+- **Unit**: utility functions, data transformations, validation logic
+- **Integration**: GitHub API calls, database operations, authentication flows
+- **E2E**: connect a repo, create a post, publish a post
+
+Draft operations are permissive and publish operations are strict. Tests must
+assert both sides of that: saving a draft with an empty title passes, publishing
+with an empty title fails.
+
+---
+
 ## ESLint Rules
 
 Uses `eslint-config-next` with `core-web-vitals` and `typescript` presets:
@@ -228,7 +293,7 @@ Uses `eslint-config-next` with `core-web-vitals` and `typescript` presets:
 
 ## Next.js Configuration
 
-**App Router:** Uses Next.js 16.1.4 App Router
+**App Router:** Uses Next.js 16.2.5 App Router
 - File-based routing in `app/` directory
 - Layout pattern with nested layouts
 - Metadata in `layout.tsx`

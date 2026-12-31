@@ -25,6 +25,15 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
+## Planning
+
+Specs live in `openspec/specs/` (local-only, gitignored) and describe how the system behaves today. Planned work lives in `openspec/changes/`. See `AGENTS.md` for the workflow.
+
+```bash
+pnpm validate:specs   # validate all capability specs
+openspec list --specs # capability inventory
+```
+
 ## License
 
 MIT

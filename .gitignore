@@ -46,3 +46,10 @@ next-env.d.ts
 .claude/
 
 .sisyphus/
+
+.specify
+specs/
+docs/
+
+# OpenSpec workspace is local-only (specs are private planning notes)
+openspec/
